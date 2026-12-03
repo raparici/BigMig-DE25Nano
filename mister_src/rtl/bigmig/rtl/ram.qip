@@ -1,0 +1,4 @@
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) sdram_ctrl.v ]
+# ddram_ctrl.v (the minimig fast-RAM bridge) is not used by BigMig
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) cpu_cache_new.v ]
+set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) bram.vhd ]

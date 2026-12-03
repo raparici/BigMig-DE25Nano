@@ -1,0 +1,13 @@
+# Modified by Ruben Aparicio (@raparici), 2026, for BigMig on the DE25-Nano: files compiled as SystemVerilog (Quartus Pro).
+
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_sprites.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_sprites_shifter.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_spritepriority.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_playfields.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_hamgenerator.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_colortable.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_colortable_ram_mf.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_collision.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_bitplanes.v ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) denise_bitplane_shifter.v ]

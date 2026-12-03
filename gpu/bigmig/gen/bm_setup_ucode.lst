@@ -1,0 +1,133 @@
+kernel II 132 (resource bound 125), MACC block at 142 (95 clocks), 2 stages, one triangle spans 246 clocks; regs M (30, 0) S (37, 13) (plain, rotating); ops per stage {0: 151, 1: 98}; M.ALU 6, M.MACC 90, M.MUL 32, S.ALU 76, S.CTL 2, S.DIV 3, S.FADD 28, S.LUT 12
+   0: S0 SUB       A.dx20 | M0 FSQR      A.q0
+   1: S0 SUB       A.dy10 | M0 FSQR      A.q1
+   2: S0 SUB       A.dy20 | M0 FSQR      A.q2
+   3: S0 SUB       A.dx10 | M1 FMUL      A.n1
+   4: M0 IMUL      A.a1 | S0 SUB       A.dx21
+   5: S0 SUB       A.dy21 | M1 FMUL      A.n2
+   6: M0 IMUL      A.a2 | S0 FADD      A.l01
+   7: S0 LUT       A.c0r | M1 IMUL      A.wr1
+   8: S0 LUT       A.c0g | M1 IMUL      A.wr2
+   9: S0 U30       A.z0
+  10: S0 LUT       A.c0b | M1 MACC      A.Y12.0
+  11: S0 SUB       A.area | M1 MACC      A.Y13.0
+  12: S0 FADD      A.len2 | M1 MACC      A.Y14.0
+  13: S0 LUT       A.c0a | M1 MACC      A.Y15.0
+  14: S0 FLE0      A.F_NEG | M1 MACC      A.Y12.1
+  15: M1 MACC      A.Y13.1 | S0 MOV       A.ob0
+  16: S0 NEGIF     A.aabs | M1 MACC      A.Y14.1
+  17: S0 SHL4NEGIF A.wy0 | M1 MACC      A.Y15.1
+  18: S0 FSQRT     A.len | M1 MACC      A.Y12.2
+  19: S0 SHL4NEGIF A.wy1 | M1 MACC      A.Y13.2
+  20: S0 SHL4NEGIF A.wy2 | M1 MACC      A.Y14.2
+  21: S0 SHL4NEGIF A.wx0 | M1 MACC      A.Y15.2
+  22: S0 SUB       A.dy02 | M1 MACC      A.Y24.0
+  23: S0 LUT       A.c1r | M1 MACC      A.Y25.0
+  24: S0 LUT       A.c1g | M1 MACC      A.X12.0
+  25: S0 LUT       A.c1b | M1 MACC      A.X13.0
+  26: S0 LUT       A.c1a | M1 MACC      A.Y24.1
+  27: S0 LUT       A.c2r | M1 MACC      A.Y25.1
+  28: S0 SHL4NEGIF A.wx1 | M1 MACC      A.X12.1
+  29: S0 LUT       A.c2g | M1 MACC      A.X13.1
+  30: S0 LUT       A.c2b | M1 MACC      A.Y24.2
+  31: S0 SHL4NEGIF A.wx2 | M1 MACC      A.Y25.2
+  32: S0 FLE0      A.F_ZERO | M1 MACC      A.X12.2
+  33: S0 LUT       A.c2a | M1 MACC      A.X13.2
+  34: S0 FMIN      A.FMIN | M1 MACC      A.X14.0
+  35: S0 FMAX      A.lenc | M1 MACC      A.X15.0
+  36: S0 FMIN      A.FMIN | M1 MACC      A.X24.0
+  37: S0 MIN       A.MIN | M1 MACC      A.X25.0
+  38: S0 FDIV      A.k | M1 MACC      A.X14.1
+  39: S0 MIN       A.MIN | M1 MACC      A.X15.1
+  40: S0 FMIN      A.minS | M1 MACC      A.X24.1
+  41: S0 FMIN      A.minT | M1 MACC      A.X25.1
+  42: S0 MIN       A.minx | M1 MACC      A.X14.2
+  43: S0 MIN       A.miny | M1 MACC      A.X15.2
+  44: S0 FMAX      A.FMAX | M1 MACC      A.X24.2
+  45: S0 FTRLT     A.K1 | M1 MACC      A.X25.2
+  46: S0 FMAX      A.FMAX | M1 MACC      A.Y30.0
+  47: S0 FTRLT     A.K2 | M1 MACC      A.Y31.0
+  48: S0 ADDK      A.sbsx | M1 MACC      A.Y32.0
+  49: S0 ADDK      A.sbsy | M1 MACC      A.X30.0
+  50: S0 FMAX      A.maxS | M1 MACC      A.Y30.1
+  51: S0 FMAX      A.maxT | M1 MACC      A.Y31.1
+  52: M1 MACC      A.Y32.1
+  53: S0 BBX       A.bsx | M1 MACC      A.X30.1
+  54: S0 BBX       A.bsy | M1 MACC      A.Y30.2
+  55: S0 FTRGT     A.K3 | M1 MACC      A.Y31.2
+  56: S0 FTRGT     A.K4 | M1 MACC      A.Y32.2
+  57: S0 SUBS4     A.ex1 | M1 MACC      A.X30.2
+  58: S0 SUBS4     A.ey1 | M1 MACC      A.X31.0
+  59: S0 SUB       A.dx02 | M1 MACC      A.X32.0
+  60: S0 SUBS4     A.ex2 | M1 MACC      A.S12.0
+  61: S0 SUBS4     A.ey2 | M1 MACC      A.S13.0
+  62: S0 SUBS4     A.ex0 | M1 MACC      A.X31.1
+  63: S0 SUBS4     A.ey0 | M1 MACC      A.X32.1
+  64: S0 SUB       A.bbDiff | M1 MACC      A.S12.1
+  65: S0 MOV       A.mv_YOFF | M1 MACC      A.S13.1
+  66: S0 MAX       A.MAX | M1 MACC      A.X31.2
+  67: S0 MAX       A.MAX | M1 MACC      A.X32.2
+  68: S0 FLT       A.F_REBASE | M1 MACC      A.S12.2
+  69: S0 MAX       A.maxx | M1 MACC      A.S13.2
+  70: S0 MAX       A.maxy | M1 MACC      A.S14.0
+  71: S0 MOV       A.mv_RESX16 | M1 MACC      A.S15.0
+  72: S0 ADDK      A.sbex | M1 MACCIF    A.R12
+  73: S0 ADDK      A.sbey | M1 MACCIF    A.R13
+  74: S0 MOV       A.mv_RESX | M1 MACC      A.S14.1
+  75: S0 BBX       A.bex | M1 MACC      A.S15.1
+  76: S0 FGT       A.F_GX | M1 MACC      A.S24.0
+  77: S0 BBX       A.bey | M1 MACC      A.S25.0
+  78: S0 MINIF     A.bexc | M1 MACC      A.S14.2
+  79: S0 MAX       A.MAX | M1 MACC      A.S15.2
+  80: S0 MIN       A.MIN | M1 MACC      A.S24.1
+  81: S0 MAX       A.MAX | M1 MACC      A.S25.1
+  82: S0 MIN       A.MIN | M1 MACCIF    A.R14
+  83: S0 MOV       A.mv_YOFF | M1 MACCIF    A.R15
+  84: S0 MOV       A.mv_YEND | M1 MACC      A.S24.2
+  85: S0 FGE       A.F_SCX | M1 MACC      A.S25.2
+  86: S0 FGE       A.F_SCY | M1 MACC      A.S30.0
+  87: S0 FLT       A.F_ABOVE | M1 MACC      A.S31.0
+  88: S0 FGE       A.F_BELOW | M1 MACCIF    A.R24
+  89: M1 MACCIF    A.R25
+  90: S0 PACK      A.bb0 | M1 MACC      A.S30.1
+  91: S0 PACK      A.bb1 | M1 MACC      A.S31.1
+  92: M1 MACC      A.S32.0 | S1 ADDIF     A.wiR0
+  93: M0 FMUL      A.wn0 | S1 ADDIF     A.wiR1
+  94: S0 MARKDROP  A.markdrop | M1 MACC      A.S30.2
+  95: M1 MACC      A.S31.2
+  96: S0 I2F       A.fa | M1 MACC      A.S32.1
+  97: M0 IMUL      A.w0a | S1 ADDIF     A.wiR2
+  98: M1 MACCIF    A.R30
+  99: M1 MACCIF    A.R31
+ 100: S0 I2F       A.fy0 | M1 MACC      A.S32.2
+ 101: M0 IMUL      A.w0b
+ 102: S0 FDIV      A.areaInv | M0 FMUL      A.wn1
+ 103: M0 IMUL      A.w1a
+ 104: S0 I2F       A.fy1 | M1 MACCIF    A.R32
+ 105: M0 IMUL      A.w1b | S0 I2F       A.fy2
+ 106: M0 SUB       A.w0 | S0 I2F       A.fx0
+ 107: M0 FMUL      A.wn2
+ 108: M0 IMUL      A.w2a | S0 I2F       A.fx1
+ 109: M0 IMUL      A.w2b | S0 U30       A.z1
+ 110: S0 I2F       A.fx2
+ 111: S0 U30       A.z2
+ 112: M0 NEGIF     A.wi0 | S0 FSUB      A.FSUB
+ 113: M0 SUB       A.w1 | S1 DONE      A.done
+ 114: M0 SUB       A.w2 | S0 FSUB      A.FSUB
+ 115: S0 FSUB      A.FSUB
+ 116: M0 NEGIF     A.wi1 | S0 FSUB      A.FSUB
+ 117: M0 NEGIF     A.wi2 | S0 FSUB      A.FSUB
+ 118: S0 FSUB      A.s'0 | M0 IMUL      A.wr0
+ 119: M0 FMUL      A.yn0 | S0 FSUB      A.FSUB
+ 120: M0 FMUL      A.yn1 | S0 FSUB      A.t'0
+ 121: M0 FMUL      A.yn2 | S0 FSUB      A.s'1
+ 122: M0 FMUL      A.xn0 | S0 FSUB      A.t'1
+ 123: M0 FMUL      A.xn1 | S0 FSUB      A.s'2
+ 124: S0 I2F       A.fw0 | M0 FMUL      A.xn2
+ 125: M0 FMUL      A.S0 | S0 FSUB      A.t'2
+ 126: S0 I2F       A.fw1 | M0 FMUL      A.T0
+ 127: S0 I2F       A.fw2 | M0 FMUL      A.S1
+ 128: M0 FMUL      A.T1 | S0 I2F       A.fd
+ 129: M0 FMUL      A.S2
+ 130: M0 FMUL      A.n0
+ 131: M0 FMUL      A.T2

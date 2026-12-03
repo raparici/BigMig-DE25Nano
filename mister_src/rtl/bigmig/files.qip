@@ -1,0 +1,48 @@
+# BigMig core file list (DE25-Nano). The chipset .v files compile as SystemVerilog: Quartus Pro rejects
+# block-local declarations in unnamed blocks otherwise. The seam's own files stay VERILOG_FILE.
+# Instantiated by the top (golden_top.v), outside the emu: h2f_axi4_to_lite.v, h2f_lite_gpu_demux.v,
+# rtg_hdmi_osd_sprite.v, bm25_vsphase.v, bm25_raster.v, bm25_chipmirror.v. Everything else is inside the emu.
+# Gayle IDE (BIGMIG_GAYLE) is not built: the disks are bigmigHD's, and gayle.v / ide.v are not part of this core.
+set_global_assignment -name QIP_FILE mister_src/rtl/bigmig/rtl/ram.qip
+set_global_assignment -name QIP_FILE mister_src/rtl/bigmig/rtl/agnus.qip
+set_global_assignment -name QIP_FILE mister_src/rtl/bigmig/rtl/cia.qip
+set_global_assignment -name QIP_FILE mister_src/rtl/bigmig/rtl/paula.qip
+set_global_assignment -name QIP_FILE mister_src/rtl/bigmig/rtl/denise.qip
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/gary.v
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/rtl/chip_write_retry.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/rtg.v
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/rtl/rtg_hdmi_osd_sprite.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/akiko.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/fastchip.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/userio.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/cart.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/amiga_clk.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/minimig_syscontrol.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/minimig_sram_bridge.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/minimig_m68k_bridge.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/minimig_bankmapper.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/minimig.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/cpu_wrapper.v
+
+# ---- Emu68 hybrid chip seam ----
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/rtl/minimig_m68k_hybrid_bridge.v
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/axi_seam_slave.v
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/seam_engine.v
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/seam_ipl.v
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/seam_cpuregs.v
+# the HPS h2f AXI4 (128-bit) -> seam AXI4-Lite adapter
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/h2f_axi4_to_lite.v
+# the seam / GPU-register split of the h2f AXI4-Lite bus
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/h2f_lite_gpu_demux.v
+# ascal's framebuffer base staged in avl_clk + the scan-out readback (seam offset 0x400000)
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/bm25_vsphase.v
+# ascal's HDMI raster = the current 1920x1080 setting from Main (CEA 1080p50 / 1080p60, switched at a frame boundary)
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/bm25_raster.v
+# the chip-RAM read mirror in HPS DDR + the fpga2hps write arbiter (GPU / mirror); the tap arrives on the emu's DDRAM_* ports
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/bm25_chipmirror.v
+# the chipset clock switch (PAL / NTSC PLL pairs) and the CIAs' E-clock, instantiated by emu_bigmig.sv
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/bm25_amiga_clksw.v
+set_global_assignment -name VERILOG_FILE mister_src/rtl/bigmig/sys/bm25_cia_eclk.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/hps_ext.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/rtl/bigmig/rtl/cdda.v
+set_global_assignment -name SYSTEMVERILOG_FILE mister_src/emu_bigmig.sv

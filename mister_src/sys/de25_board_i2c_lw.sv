@@ -22,7 +22,7 @@
 //           last command NACKed [13], 0, watchdog fired [11], watchdog armed [10], 0, FAN_ALERT_n now [7],
 //           FAN_ALERT_n seen low [6], last mirror pass clean [5], a pass in progress [4], the HDMI set-up READY [3], 0}
 //    +8  W  passthrough command {read [30], 7-bit address [22:16], register [15:8], data [7:0]}; ignored while busy;
-//           0x39 (the ADV7513) and 0x00 are refused by de25_board_i2c. Only a FULL-WORD write (all four byte strobes)
+//           0x39 (the ADV7513; except reads and writes of 0x40/4A/96/C4/C9) and 0x00 are refused by de25_board_i2c. Only a FULL-WORD write (all four byte strobes)
 //           starts it; a narrower write merges into the word and starts nothing. Kicks the watchdog.
 //           R: the last command written
 //    +C  R  result {command count [31:24], refused [9], NACK [8], data read [7:0]}

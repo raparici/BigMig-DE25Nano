@@ -560,6 +560,21 @@ wire        ram1_cache_inh = ~VIAB_CACHED | dcache_off;   // DCache off => bypas
 // cache policy is the design's, not the OSD cacr: [0] enable, [3] clear
 wire  [3:0] ram1_cacr      = {(dcache_clr_cnt != 11'd0), 2'b00, (VIAB_CACHED & ~dcache_off)};
 
+// The Turbo Blitter: status[56] (BigMig's ext_cfg bit 24, Main's "Turbo Blitter" row); 0 = the stock blitter, cycle
+// for cycle. With 1, agnus lets the blitter also step in the EVEN 7 MHz slots, but only those the CPU leaves idle:
+// here the seam's CPU port (Via-B) is folded in -- no turbo step while it has a chip-RAM request up (ram1_cpu_cs) or
+// a posted write not yet in SDRAM (ram1_write_busy: a CPU write posted just before a BLTSIZE must not be overtaken by
+// the blit that reads it). agnus adds the chip-bus bridge's own access slot.
+// The gate is sampled only at clk7_en, where agnus' slot registers update, so it is constant over every slot: changed
+// in mid-slot, an even slot's blitter access could differ between sdram_ctrl's RAS sample and the blitter's step at
+// the slot's end, and the blitter would advance for an access the SDRAM never made. Declared at module scope with
+// its initialiser (Quartus Pro constant-folds an initialised block-local).
+reg tblit_turbo = 1'b0;
+always @(posedge clk_sys) if (clk7_en) tblit_turbo <= status[56] & ~ram1_cpu_cs & ~ram1_write_busy;
+// the raw setting, for agnus' dbr_cpu (the chip-bus bridge's DTACK; no CPU-port terms there)
+reg tblit_en = 1'b0;
+always @(posedge clk_sys) tblit_en <= status[56];
+
 sdram_ctrl ram1
 (
 	.sysclk       (clk_114         ),
@@ -877,6 +892,8 @@ minimig minimig
 	.ide_writedata(ide_dout         ),
 	.ide_read     (ide_rd           ),
 	.ide_readdata (ide_c_readdata   ),
+	.blt_turbo    (tblit_turbo      ),  // the Turbo Blitter (0 = the stock blitter)
+	.blt_turbo_en (tblit_en         ),  // the Turbo Blitter's raw setting, for the bridge's DTACK (0 = stock)
 	.blit_busy    (chip_blit_busy   )   // agnus blitter busy -> seam
 );
 

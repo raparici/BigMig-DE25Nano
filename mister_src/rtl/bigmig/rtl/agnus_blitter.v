@@ -76,6 +76,8 @@
 // 2009-12-15	- fixed channel B data flow
 // 2009-12-19	- ECS extensions available only with ECS chipset selected
 
+// Modified by Ruben Aparicio (@raparici), 2026, for BigMig on the DE25-Nano: the opt-in Turbo Blitter's idle steps (turbo_idle).
+
 module agnus_blitter
 (
 	input 	clk,	 					// bus clock
@@ -84,6 +86,7 @@ module agnus_blitter
 	input	ecs,						// enable ECS extensions
 	input	clkena,						// enables blitter operation (used to slow it down)
 	input	enadma,						// no other dma channel is granted the bus
+	input	turbo_idle,					// the Turbo Blitter: on AND blitter DMA enabled (0 = the stock blitter; see idle_step)
 	output	reqdma,						// blitter requests dma cycle
 	input	ackdma,						// agnus dma priority logic grants dma cycle
 	output	we,							// write enable (blitter writes to memory)
@@ -531,7 +534,7 @@ always @(posedge clk)
   if (clk7_en) begin
   	if (reset || done)
   		start <= 0;
-  	else if (clkena && busy)
+  	else if ((clkena | turbo_idle) && busy)   // the Turbo Blitter: the start delay is not a bus cycle either
   		start <= 1;
   end
 
@@ -622,7 +625,15 @@ always @(*)
 
 //--------------------------------------------------------------------------------------
 
-assign 	enable = enadma & clkena;
+// The Turbo Blitter's idle steps.
+// A step whose state makes no bus access (dma_req = 0: the empty A cycle of a D-only fill, an unused C cycle in fill
+// mode, the first D cycle before the pipeline is full, the line-mode internal cycles, INIT/IDLE) needs no slot, so in
+// turbo it may advance on ANY 7 MHz slot, whoever owns the bus there (the CPU's DMACONR poll above all); a DMA step
+// still needs a slot agnus grants (enadma & clkena, unchanged). Still one step per 7 MHz slot: the 2x ceiling holds.
+// turbo_idle = 0 -> enable == enadma & clkena, the stock function. dma_req depends only on the state and the BLTCON
+// bits, never on enable, so there is no loop.
+wire	idle_step = turbo_idle & ~dma_req;
+assign 	enable = enadma & clkena | idle_step;
 assign 	reqdma = dma_req & enable;
 assign	dma_ack = ackdma;
 
@@ -798,7 +809,7 @@ always @(*)
 			submod = 1'bX;
 			dma_req = 1'b0;
 			
-			if (clkena)
+			if (clkena | turbo_idle)   // the Turbo Blitter: an empty cycle (stock: clkena)
 				blt_next = BLT_F; // go to the last D hold register store cycle
 			else
 				blt_next = BLT_E;

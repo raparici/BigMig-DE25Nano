@@ -50,7 +50,7 @@
 // will really block the cpu.
 //
 
-// Modified by Ruben Aparicio (@raparici), 2026, for BigMig on the DE25-Nano: the beam's PAL flag and the blitter busy as outputs (the Emu68 seam).
+// Modified by Ruben Aparicio (@raparici), 2026, for BigMig on the DE25-Nano: the beam's PAL flag and the blitter busy as outputs (the Emu68 seam); the opt-in Turbo Blitter (blt_turbo).
 
 
 module agnus
@@ -99,6 +99,9 @@ module agnus
 	input         ecs,             // enable ECS features
 	input         aga,             // enables AGA features
 	input         floppy_speed,    // allocates refresh slots for disk DMA
+	input         blt_turbo,       // the Turbo Blitter (0 = the stock blitter, unchanged): see blt_clkena
+	input         blt_turbo_en,    // the Turbo Blitter's raw setting (status[56], no CPU-port terms): see dbr_cpu
+	output        dbr_cpu,         // dbr as the chip-bus CPU bridge's DTACK sees it (== dbr unless turbo; see dbr_cpu)
 	output        blit_busy_o      // blitter busy, exposed to the seam (REG_IPL bit4)
 );
 
@@ -409,6 +412,18 @@ always @(posedge clk) if (clk7_en) begin
 		else if (bls_cnt[1:0] != BLS_CNT_MAX) bls_cnt <= bls_cnt + 2'b01;
 end
 
+// The Turbo Blitter. The stock blitter steps once per CCK (clkena = cck): it only ever sees the odd slots, as on a
+// real Agnus/Alice. The even slots belong to the CPU (header above). Turbo lets the blitter also step in an EVEN slot,
+// but only one the CPU does not use:
+//   - not a slot the CPU bridge is accessing (rd/hwr/lwr = the bridge's access phase, ~l_as & ~l_dtack & ~cck; the
+//     bridge was promised that slot when it took DTACK in the odd slot before, so it always keeps it);
+//   - not while the seam's CPU port (Via-B) has a chip-RAM request or an undrained write (folded into blt_turbo by
+//     the top, sampled once a slot).
+// Every other DMA channel still outranks the blitter in every slot (ena_blt), BLTPRI and the bls hold-off rule are the
+// stock ones, and BLTBUSY/BLTDONE/INT3 come from the same FSM: only the step rate changes, at most 2x (one step per
+// 7 MHz slot instead of per CCK). With blt_turbo = 0 blt_clkena == cck, i.e. the stock netlist's function.
+wire        blt_clkena = cck | (blt_turbo & ~(rd | hwr | lwr));
+
 wire        blit_busy;       //blitter busy status
 wire        blit_zero;       //blitter zero status
 wire        req_blt;         //blitter dma request
@@ -424,8 +439,9 @@ agnus_blitter bl1
 	.clk7_en(clk7_en),
 	.reset(reset),
 	.ecs(ecs),
-	.clkena(cck),
+	.clkena(blt_clkena),   // the Turbo Blitter: == cck when blt_turbo = 0
 	.enadma(blten & ena_blt),
+	.turbo_idle(blt_turbo_en & blten),   // the Turbo Blitter's idle steps (agnus_blitter.v): never while blitter DMA is off
 	.reqdma(req_blt),
 	.ackdma(ack_blt),
 	.we(we_blt),
@@ -491,5 +507,15 @@ assign strhor_paula = hpos==(6*2+1) ? 1'b1 : 1'b0; //hack
 
 
 assign blit_busy_o = blit_busy;
+
+// The Turbo Blitter and the CPU's DTACK. minimig_m68k_bridge takes DTACK in an ODD slot that agnus does not own
+// (`cck && !(dbr && dbs)`) and makes its access in the EVEN slot after it. A turbo blitter fills the odd slots too, so
+// each CPU chip-bus access (WaitBlit's DMACONR poll above all) would cost the blit two slots: the odd one held free
+// only to let DTACK through (the bus idles in it) and the even one the access uses.
+// In turbo the bridge does not need that odd slot: its access slot is the even one, which the blitter already leaves
+// to it (blt_clkena's ~(rd|hwr|lwr)) and which no other DMA channel uses. So in turbo a slot held by the BLITTER does
+// not refuse DTACK; any other DMA still does, and so does a blitter-nasty blit (BLTPRI keeps the stock lockout: the
+// CPU waits, as software that sets BLTPRI asks). blt_turbo_en = 0 -> dbr_cpu == dbr, the stock function.
+assign dbr_cpu = dbr & ~(blt_turbo_en & ack_blt & ~bltpri);
 
 endmodule

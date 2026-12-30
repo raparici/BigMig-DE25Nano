@@ -22,7 +22,7 @@ module cia_int
   input   [7:0] data_in,    // CPU data bus input
   output   [7:0] data_out,   // CPU data bus output
   output  irq,              // Combined interrupt request output to CPU
-  output  newsrc            // one clk7 pulse when a masked source arrives
+  output  newsrc            // one clk7 pulse when a masked source arrives; held while TA/TB/SP/FLAG is pending
 );
 
 // ICR - Interrupt Control Register (Read: status, Write: mask control)
@@ -95,8 +95,15 @@ wire [4:0] icr_new = {flag & ~icr[4], ser & ~icr[3], alrm & ~icr[2],
 reg  [4:0] icrmask_d;
 always @(posedge clk) if (clk7_en) icrmask_d <= reset ? 5'd0 : icrmask;
 
+/* Why only the alarm is an arrival. With arrivals alone, a timer that underflows between the program's ICR read and
+ * its INTREQ clear is lost for good: the arrival sets an INTREQ bit that is still set, the clear takes it away, the
+ * flag stays pending in ICR, and so no later underflow is an arrival. The real line is a level, and Paula sets INTREQ
+ * again while it is low: that is what such handlers rely on. So every source is a level here except the alarm:
+ *   (c) TA, TB, SP, FLAG: asserted while masked and pending, until ICR is read;
+ *   (a), (b) ALRM: once per arrival (a stale alarm acknowledged in INTREQ only stays quiet). */
 assign newsrc = |(icrmask & icr_new)                 /* (a) a masked source arrives   */
-              | |((icrmask & ~icrmask_d) & icr);     /* (b) the mask arms a pending flag */
+              | |((icrmask & ~icrmask_d) & icr)      /* (b) the mask arms a pending flag */
+              | |(icrmask & icr & 5'b11011);         /* (c) all but the alarm: a level */
 
 // Generate IRQ output
 // IRQ is asserted when any enabled interrupt flag is set

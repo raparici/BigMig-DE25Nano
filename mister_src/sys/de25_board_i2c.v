@@ -53,7 +53,12 @@
 //   3. the passthrough: one SMBus byte operation per HPS command (pt_req_tgl / pt_cmd {read[30], address[22:16],
 //      register[15:8], data[7:0]}): a write is a "write byte", a read a "send byte" (the register pointer) then a
 //      "receive byte" (datasheet SBAS386C Figures 3-5). Address 0x39 (the ADV7513, owned by step 1) and 0x00 (the
-//      general call) are REFUSED: the command completes at once with "refused", nothing on the bus;
+//      general call) are REFUSED: the command completes at once with "refused", nothing on the bus; except, at
+//      0x39, a read of any register and a write to the five registers upstream Main_MiSTer writes for its packets
+//      and EDID: 0x40 (packet enables: the SPD InfoFrame for FreeSync, bit 6), 0x4A (packet update / auto checksum),
+//      0x96 (interrupt clear), 0xC4 (EDID segment), 0xC9 (EDID re-read). A write to 0x40 is also kept (shadow r40,
+//      reset 0x80 = the table's value) and the table writes the shadow at entry 12, so a re-run of step 1 keeps
+//      Main's packet enables;
 //   4. the mirror: every FAN_PERIOD_MS, the AMC6821's registers 0x00..0x3F read the same way and published at once
 //      on fan_dump with a pass counter. A higher-priority job suspends a pass between two transactions; the pass
 //      resumes where it stopped. Reading the two status registers clears their latched flags (datasheet).
@@ -152,7 +157,8 @@ reg         rec_active, rec_scl, rec_sda_low;   // bus recovery drives the pins 
 reg  [3:0]  rec_n;                    // recovery: SCL pulses given
 reg  [2:0]  rec_ph;
 reg  [1:0]  int_s;                    // HDMI_TX_INT synchronised
-wire [15:0] cur_entry = reg_entry(idx);
+reg  [7:0]  r40;                      // the ADV7513's 0x40 as the passthrough last wrote it (table entry 12)
+wire [15:0] cur_entry = (idx == 6'd12) ? {8'h40, r40} : reg_entry(idx);
 
 // the board services' state (FAN_EN)
 reg  [1:0]  wmode;                    // 0 = ADV7513 table write, 1 = send byte, 2 = receive byte, 3 = write byte
@@ -182,7 +188,10 @@ always @(posedge iCLK or negedge iRST_N) begin
 end
 wire        pt_pend = FAN_EN && (ptreq_s[2] != pt_ack);
 wire [24:0] wd_act = (wd_i == 2'd0) ? wd_act0 : (wd_i == 2'd1) ? wd_act1 : wd_act2;
-wire        refused_addr = (pt_cmd[22:16] == 7'h39) || (pt_cmd[22:16] == 7'h00);
+// 0x39 is open to reads and to writes of 0x40 / 0x4A / 0x96 / 0xC4 / 0xC9 (see the header)
+wire        adv_open = pt_cmd[30] || (pt_cmd[15:8] == 8'h40) || (pt_cmd[15:8] == 8'h4A) || (pt_cmd[15:8] == 8'h96) ||
+                       (pt_cmd[15:8] == 8'hC4) || (pt_cmd[15:8] == 8'hC9);
+wire        refused_addr = ((pt_cmd[22:16] == 7'h39) && !adv_open) || (pt_cmd[22:16] == 7'h00);
 wire        job_pend = !int_s[1] || wd_pend || pt_pend;   // anything that outranks the mirror
 assign fan_status = {fseq, fabort, 4'd0, wd_fired, wdarm_s[1], 2'd0, falert_s[2], falert_seen, fok, fbusy, READY, 3'd0};
 
@@ -339,6 +348,7 @@ always @(posedge iCLK or negedge iRST_N) begin
 		wmode <= 0; t_addr <= 0; t_reg <= 0; t_data <= 0; freg <= 0; ftcnt <= 0; fwork <= 0; fan_dump <= 0;
 		fseq <= 0; fabort <= 0; fok <= 0; fbusy <= 0; falert_seen <= 0;
 		pt_ack <= 0; pt_rd <= 0; pt_done_tgl <= 0; pt_result <= 0; wd_pend <= 0; wd_fired <= 0; wd_i <= 0;
+		r40 <= 8'h80;                                            // the table's own value until Main writes 0x40
 	end
 	else begin
 		if(!falert_s[2]) falert_seen <= 1'b1;
@@ -455,7 +465,10 @@ always @(posedge iCLK or negedge iRST_N) begin
 						if(pt_rd && !wnack) st <= S_XRECV;
 						else begin
 							if(wd_pend) wd_i <= wd_i + 2'd1;                 // a NACK cannot stall the watchdog
-							else begin pt_result <= {1'b0, wnack, 8'h00}; pt_ack <= ptreq_s[2]; pt_done_tgl <= ~pt_done_tgl; end
+							else begin
+								pt_result <= {1'b0, wnack, 8'h00}; pt_ack <= ptreq_s[2]; pt_done_tgl <= ~pt_done_tgl;
+								if(!pt_rd && !wnack && t_addr == 7'h39 && t_reg == 8'h40) r40 <= t_data;
+							end
 							st <= S_READY;
 						end
 					end

@@ -1033,6 +1033,11 @@ wire        core_audio_s;
 reg  [11:0] vm_WIDTH,  vm_HFP,  vm_HBP,  vm_HEIGHT, vm_VFP, vm_VBP;
 reg  [12:0] vm_HS,     vm_VS;
 reg         vm_HDMI_PR, vm_vrr_mode;
+// The 'h20 command answer's bit 2 says that bm25_raster's rule 9 (Genlock) is built in: Main offers the Zero Lag
+// value "Genlock" only then, and requests it with word 0 bit 13. Upstream answers bits 0-1 (supports_pr /
+// supports_vrr); bit 2 is ours. A core without rule 9 answers 3.
+localparam integer BM25_GENLOCK = 1;
+localparam [15:0] BM25_VIDEO_CAPS = {13'd0, (BM25_GENLOCK != 0), 2'b11};   // bits 0/1 = upstream's, unchanged
 wire [1:0]  core_sl;   // VGA_SL from emu (0=off/hq2x, 1=25%, 2=50%, 3=75%), declared before the 'h2B reply that uses it
 reg  [15:0] io_dout_sys;
 // the scaler's polyphase coefficients ('h2A) and filter select ('h2B)
@@ -1140,7 +1145,7 @@ always @(posedge clk_sys) begin
             vm_cmd     <= io_din[7:0];
             vm_cnt     <= 4'd0;
             if (io_din[7:0] == 8'h30) vs_wait <= 1'b1;
-            if (io_din[7:0] == 8'h20) io_dout_sys <= 16'h3;
+            if (io_din[7:0] == 8'h20) io_dout_sys <= BM25_VIDEO_CAPS;   // {Genlock, vrr, pr}
             if (io_din[7:0] == 8'h2B) io_dout_sys <= {9'd0, fbc_en, ((fbc_en | lfb_en) ? 2'b00 : core_sl), 4'h7}; // {fb_en, sl, ADAPTIVE|full-precision|v3 proto}: fb_en = the core's RTG, sl = 0 while a framebuffer is shown
             if (io_din[7:0] == 8'h3E) io_dout_sys <= 16'h1;
             if (io_din[7:0] == 8'h2f) io_dout_sys <= 16'h0001;
@@ -1235,6 +1240,10 @@ end
 // change it. When Main asks for a matched rate (vsync_adjust 1 / 2), one constant raster near CEA whose rate is the
 // chipset's own, measured from the core's VS. Switched at the start of an active line; power-up 1080p60.
 wire [11:0] rs_htotal, rs_hsstart, rs_hsend, rs_vtotal, rs_vsstart, rs_vsend;
+// u_raster's rule 8 (VRR / low latency): with the 'h20 word 0 bit 14 (upstream's vrr_mode) the front porch stretches
+// until a trigger phased to the core's frame, and once locked rs_lowlat puts ascal in upstream's single-buffer
+// low-lag mode (mode[3] = ~lowlat).
+wire        rs_lowlat;
 // (u_raster itself sits below core_vs's declaration, after the HDMI OSD select: it reads the core's own VS.)
 
 // the board's KEYs as MiSTer's buttons (gp_in[30:29]: KEY[1] = user, KEY[0] = OSD), debounced on CLOCK0_50 as upstream
@@ -1330,7 +1339,7 @@ wire        core_f1;               // the core's interlace field flag -> ascal i
 
 // the HDMI raster, below core_vs's declaration. A matched raster keeps vtotal 1125 and trims htotal only (htotal >= 2200);
 // `define BM25_RASTER_VSEARCH searches vtotal 1122..1135 instead.
-bm25_raster u_raster (
+bm25_raster #(.LINEFIT(BM25_GENLOCK)) u_raster (
     .clk_s     (clk_sys),
     .rst_s     (~system_reset_n),
     .io_uio    (io_uio),
@@ -1346,7 +1355,10 @@ bm25_raster u_raster (
     .hsend     (rs_hsend),
     .vtotal    (rs_vtotal),
     .vsstart   (rs_vsstart),
-    .vsend     (rs_vsend)
+    .vsend     (rs_vsend),
+    .din       (core_de),        // rule 8: the core's own DE (the input image's lines)
+    .brd_out   (ascal_brd),      // rule 8: ascal's border flag (the output image = o_de & ~o_brd)
+    .lowlat    (rs_lowlat)       // rule 8 c: -> ascal mode[3]
 );
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1784,10 +1796,13 @@ ascal #(
     // --- output timing and mode ---
     .run(1'b1),
     .freeze(1'b0),
-    // mode: [3] = upstream's ~lowlat with lowlat held 0 -- triple buffering: the output free-runs at the raster's rate,
-    // so a single buffer would tear (framebuffer mode reads its surface directly). [2] = the polyphase filter: Main's
-    // console's filter bit, as upstream; else the filter select, for the core's RTG only up to 480 lines (as the DE10).
-    .mode      (lfb_ena_eff ? {1'b1, lfb_flt, 2'b00} : {1'b1, ((~fbc_ena_eff | (fbc_height <= 12'd480)) & |scaler_flt), 2'b00}),
+    // mode: [3] = upstream's ~lowlat; lowlat is 0 -- triple buffering -- while the output free-runs at the raster's
+    // rate, where a single buffer would tear (framebuffer mode reads its surface directly). [2] = the polyphase
+    // filter: Main's console's filter bit, as upstream; else the filter select, for the core's RTG only up to 480
+    // lines (as the DE10).
+    // u_raster raises lowlat only while its rule 8 (VRR) or rule 9 (Genlock) holds the output phase-locked to the
+    // core's frame: the condition under which upstream's single buffer is safe.
+    .mode      (lfb_ena_eff ? {~rs_lowlat, lfb_flt, 2'b00} : {~rs_lowlat, ((~fbc_ena_eff | (fbc_height <= 12'd480)) & |scaler_flt), 2'b00}),
     .bob_deint(1'b0),
     // the raster in force (u_raster, vpg_pclk = o_clk): CEA 1080p50 / 1080p60, or the raster matched to the chipset
     .htotal    (rs_htotal),
@@ -1803,6 +1818,8 @@ ascal #(
     .vdisp(12'd1080),
     .vmin      (lfb_ena_eff ? lfb_vmin : safe_vmin),
     .vmax      (lfb_ena_eff ? lfb_vmax : safe_vmax),
+    // ascal's own VRR stays off: it cuts the porch at the INPUT's VS, a frame too late for a single buffer; u_raster's
+    // rule 8 cuts it through vtotal / vsstart / vsend at the phase a single buffer needs.
     .vrr(1'b0),
     .vrrmax(12'd1080 + 12'd36 + 12'd5 + 12'd1),
     .swblack(1'b0),

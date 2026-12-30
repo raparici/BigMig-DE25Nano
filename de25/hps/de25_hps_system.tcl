@@ -71,6 +71,8 @@ set_connection_parameter_value fb_bridge.m0/subsys_hps.f2sdram_adapter_axi4_sub 
 foreach {p v} $f2s_params {
     if {[catch {set_connection_parameter_value fb_bridge.m0/subsys_hps.f2sdram_adapter_axi4_sub $p $v}]} { puts "note: $p not settable" }
 }
+# but no pipeline stages in the interconnect (maxAdditionalLatency 0), as de25_hps_system_altera.tcl sets it.
+set_connection_parameter_value fb_bridge.m0/subsys_hps.f2sdram_adapter_axi4_sub qsys_mm.maxAdditionalLatency 0
 add_interface fb_ram avalon slave
 set_interface_property fb_ram EXPORT_OF fb_bridge.s0
 

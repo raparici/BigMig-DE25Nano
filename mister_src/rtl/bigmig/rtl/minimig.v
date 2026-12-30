@@ -146,7 +146,7 @@
 // SB:
 // 2012-03-23 - fixed sprite enable signal (coppermaster demo)
 
-// Modified by Ruben Aparicio (@raparici), 2026, for BigMig on the DE25-Nano: the Emu68 seam's ports, the beam's PAL flag, Toccata removed, Gayle behind BIGMIG_GAYLE.
+// Modified by Ruben Aparicio (@raparici), 2026, for BigMig on the DE25-Nano: the Emu68 seam's ports, the beam's PAL flag, Toccata removed, Gayle behind BIGMIG_GAYLE; the opt-in Turbo Blitter's input.
 
 module minimig
 (
@@ -266,6 +266,8 @@ module minimig
 	input  [15:0] ide_writedata,
 	input         ide_read,
 	output [15:0] ide_readdata,
+	input         blt_turbo,      // the Turbo Blitter: 0 = the stock blitter
+	input         blt_turbo_en,   // the Turbo Blitter's raw setting (agnus dbr_cpu)
 	output        blit_busy       // agnus blitter busy, for the seam
 );
 
@@ -306,6 +308,7 @@ wire  [8:1] reg_address; 		//main register address bus
 //rest of local signals
 wire        cpu_custom;
 wire        dbr;					//data bus request, Agnus tells CPU that she is using the bus
+wire        dbr_cpu;				// the Turbo Blitter: dbr as the CPU bridge's DTACK sees it (== dbr unless turbo; agnus.v)
 assign chip_dbr = dbr;   // expose Agnus dbr to the chip_write_retry buffer
 wire        dbwe;					//data bus write enable, Agnus tells the RAM it's writing data
 wire        dbs;					//data bus slow down, used for slowing down CPU access to chip, slow and custor register address space
@@ -479,6 +482,9 @@ agnus AGNUS1
 	.ecs(|chipset_config[4:3]),
 	.aga(chipset_config[4]),
 	.floppy_speed(floppy_config[0]),
+	.blt_turbo(blt_turbo),       // the Turbo Blitter
+	.blt_turbo_en(blt_turbo_en), // the Turbo Blitter's raw setting
+	.dbr_cpu(dbr_cpu),           // the Turbo Blitter: the bridge's view of dbr
 	.blit_busy_o(blit_busy)      // blitter busy, for the seam
 );
 
@@ -677,7 +683,7 @@ minimig_m68k_bridge CPU1
 	.cck(cck),
 	.eclk(eclk),
 	.vpa(sel_cia),
-	.dbr(dbr),
+	.dbr(dbr_cpu),          // dbr_cpu == dbr unless the Turbo Blitter is on (agnus.v)
 	.dbs(dbs),
 	.xbs(xbs),
 	.nrdy(gayle_nrdy & rd_cyc),

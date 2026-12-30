@@ -43,8 +43,9 @@ Output: `golden_top_bigmig_hf.core.core.rbf` (the core, `BigMig.rbf`) and `golde
 - HPS IO hash of `.core.hps.rbf` (`quartus_pfg -i`, or Misterio-DE25 `boot/qspi/hpsio-hash.py`): `D921CDF7`. A core
   with another hash stops the board when it is loaded.
 - `quartus_sta`: no negative slack on any clock (TNS 0).
-- Released core 20261202: Linux host, fitter seed 4 (`set_global_assignment -name SEED 4`), four fitter threads,
-  `BM25_BUILD_DATE=261117`. Another seed, thread count, date or host can place the design differently.
+- This release's core: Linux host, fitter seed 1 (`set_global_assignment -name SEED 1`), four fitter threads,
+  `BM25_BUILD_DATE=261220` (20261202's: seed 4, `261117`). Another seed, thread count, date or host can place the
+  design differently.
 
 The Emu68 firmware ([Emu68-A964](https://github.com/raparici/Emu68-A964)) and Main
 ([Main_MiSTer](https://github.com/raparici/Main_MiSTer), `TARGET=de25`) are built in their own repositories.

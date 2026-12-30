@@ -85,13 +85,14 @@ foreach r {subsys_hps.lwhps2fpga_rst subsys_hps.hps2fpga_rst subsys_hps.f2sdram_
 }
 
 # the framebuffer path: fb_bridge -> the adapter (inside subsys_hps) -> the HPS f2sdram port; the interconnect settings
-# are those of BigMig's Terasic-derived system (de25_hps_system.tcl copies them from the GHRD's own f2sdram connection)
+# are those of BigMig's Terasic-derived system (de25_hps_system.tcl copies them from the GHRD's own f2sdram connection),
+# except qsys_mm.maxAdditionalLatency 0: no pipeline stages in the interconnect.
 set c fb_bridge.m0/subsys_hps.f2sdram_adapter_axi4_sub
 add_connection fb_bridge.m0 subsys_hps.f2sdram_adapter_axi4_sub
 foreach {p v} {
     baseAddress 0x0000 arbitrationPriority 1
     qsys_mm.burstAdapterImplementation PER_BURST_TYPE_CONVERTER qsys_mm.clockCrossingAdapter AUTO
-    qsys_mm.fifoDepth 8 qsys_mm.maxAdditionalLatency 4 qsys_mm.syncResets TRUE
+    qsys_mm.fifoDepth 8 qsys_mm.maxAdditionalLatency 0 qsys_mm.syncResets TRUE
     qsys_mm.widthAdapterImplementation GENERIC_CONVERTER qsys_mm.interconnectType STANDARD
     qsys_mm.piplineType PIPELINE_STAGE qsys_mm.responseFifoType REGISTER_BASED
 } { set_connection_parameter_value $c $p $v }

@@ -3,6 +3,9 @@
 // Note: TOD is implemented as binary counter (Amiga style), not BCD (C64 style)
 // Counts external pulses (typically 50/60 Hz from power line frequency)
 // Includes alarm functionality for time-based interrupts
+
+// Modified by Ruben Aparicio (@raparici), 2026: a TOD write needs this CIA's TOD selected (wr is the strobe of every register write, so a write to another register could drop a TOD tick). Found by BigMig for MiSTer.
+
 module cia_timerd
 (
   input   clk,            // System clock
@@ -106,7 +109,7 @@ always @(posedge clk)
     begin
       tod[23:0] <= 24'd0;  // Clear counter on reset
     end
-    else if (wr && !crb7)  // CRB7==0 enables writing to TOD counter
+    else if (wr && !crb7 && (tlo | tme | thi))  // CRB7==0 enables writing to TOD counter; wr is the whole bus's strobe
     begin
       if (tlo)
         tod[7:0] <= data_in[7:0];

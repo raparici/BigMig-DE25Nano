@@ -270,7 +270,9 @@ appears. From then on the board starts BigMig. The HPS LED says what it is doing
 three times in all); `bigmig/firstboot.log` on the card's FAT partition, read from your computer, says why.
 
 Then install the Amiga side from the guest disk (see [The guest disk](#the-guest-disk)). Updates come later from the
-OSD's **Check Updates**.
+installer itself: log in as `terasic` (password `123`) over ssh, or on the serial console through the USB-C cable, and
+run `sudo bash /media/fat/Scripts/bigmig_update.sh`. On the DE25 the OSD's **Check Updates** row does not run it yet;
+a later release's Main will.
 
 <details>
 <summary><b>Advanced: install by hand, or start from Terasic's own SD image</b></summary>
@@ -317,8 +319,8 @@ signed-in members); the installer keeps the kernel it replaces.
    with the previous default. Once BigMig has started, `sudo /media/fat/Scripts/bigmig_update.sh --set-default` makes it
    the core the board starts with.
 
-From then on the script keeps the set current: the OSD's **Check Updates** runs it, and running
-`sudo bash /media/fat/Scripts/bigmig_update.sh` again updates or repairs an install.
+From then on the script keeps the set current: running `sudo bash /media/fat/Scripts/bigmig_update.sh` again updates
+or repairs an install. (The OSD's **Check Updates** row does not run it on the DE25 yet.)
 
 </details>
 
